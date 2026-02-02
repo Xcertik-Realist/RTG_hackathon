@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>I Googled Myself - Privacy Audit</title>
+    <meta name="description" content="A personal investigation into what Google, data brokers, and apps know about me. An interactive privacy audit for the Arcium RTG Challenge.">
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        * {
+            font-family: 'Space Mono', monospace;
+        }
+        
+        @keyframes float {
+            0%, 100% {
+                transform: translateY(0) translateX(0);
+                opacity: 0.2;
+            }
+            50% {
+                transform: translateY(-20px) translateX(10px);
+                opacity: 0.4;
+            }
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes bounce {
+            0%, 100% {
+                transform: translateY(0);
+            }
+            50% {
+                transform: translateY(-10px);
+            }
+        }
+
+        .animate-bounce {
+            animation: bounce 2s infinite;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        ::selection {
+            background-color: rgba(220, 38, 38, 0.3);
+            color: #fafafa;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+    
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // Lucide icons as SVG components
+        const MapPin = () => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/>
+                <circle cx="12" cy="10" r="3"/>
+            </svg>
+        );
+
+        const Eye = () => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/>
+                <circle cx="12" cy="12" r="3"/>
+            </svg>
+        );
+
+        const Camera = () => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/>
+                <circle cx="12" cy="13" r="3"/>
+            </svg>
+        );
+
+        const AlertCircle = () => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="12" r="10"/>
+                <line x1="12" y1="8" x2="12" y2="12"/>
+                <line x1="12" y1="16" x2="12.01" y2="16"/>
+            </svg>
+        );
+
+        const Clock = () => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="12" r="10"/>
+                <polyline points="12 6 12 12 16 14"/>
+            </svg>
+        );
+
+        const ChevronDown = () => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="6 9 12 15 18 9"/>
+            </svg>
+        );
+
+        function PrivacyAuditJournal() {
+            const [scrollProgress, setScrollProgress] = useState(0);
+            const [activeSection, setActiveSection] = useState(0);
+            const [isLoaded, setIsLoaded] = useState(false);
+
+            useEffect(() => {
+                setIsLoaded(true);
+                
+                const handleScroll = () => {
+                    const scrollPosition = window.scrollY;
+                    const windowHeight = window.innerHeight;
+                    const documentHeight = document.documentElement.scrollHeight;
+                    const progress = scrollPosition / (documentHeight - windowHeight);
+                    setScrollProgress(progress);
+                    
+                    const sections = document.querySelectorAll('.discovery-section');
+                    sections.forEach((section, index) => {
+                        const rect = section.getBoundingClientRect();
+                        if (rect.top <= windowHeight / 2 && rect.bottom >= windowHeight / 2) {
+                            setActiveSection(index);
+                        }
+                    });
+                };
+
+                window.addEventListener('scroll', handleScroll);
+                return () => window.removeEventListener('scroll', handleScroll);
+            }, []);
+
+            const discoveries = [
+                {
+                    title: "The Google Timeline",
+                    time: "10:23 AM",
+                    icon: MapPin,
+                    color: "#dc2626",
+                    findings: [
+                        "7,842 locations tracked over 4 years",
+                        "Every coffee shop I've ever worked from",
+                        "That embarrassing detour I took when lost",
+                        "My jogging route from 2022 I forgot about"
+                    ],
+                    reaction: "I knew this existed theoretically. But seeing four years of my life as a red web of lines on a map? That's different. There's a dot at my therapist's office. Multiple dots. Every Tuesday at 3pm for six months. Why does Google need to know that?"
+                },
+                {
+                    title: "Data Broker Report",
+                    time: "11:47 AM", 
+                    icon: Eye,
+                    color: "#ea580c",
+                    findings: [
+                        "Income bracket: $75k-$100k (wrong, but close)",
+                        "Relationship status listed as 'Single' (I'm engaged)",
+                        "Political affiliation predicted (no comment)",
+                        "My address from 3 apartments ago"
+                    ],
+                    reaction: "There's a version of me out there that doesn't exist. She makes slightly less money than I do. She's single. She still lives in that studio apartment with the leak. And she's being marketed to. Sold to. Profiled. This ghost me is generating revenue for companies I've never heard of."
+                },
+                {
+                    title: "App Permissions Audit",
+                    time: "1:15 PM",
+                    icon: Camera,
+                    color: "#ca8a04",
+                    findings: [
+                        "Weather app: Microphone access (why?)",
+                        "Flashlight app: Location, contacts, camera",
+                        "23 apps with 'always-on' location tracking",
+                        "Fitness app uploading photos to 'improve AI models'"
+                    ],
+                    reaction: "The flashlight app. THE FLASHLIGHT APP has access to my contacts. I installed it 3 years ago because it had a strobe feature. It's been collecting data this whole time. What could a flashlight possibly need my contacts for? And I said yes. I definitely said yes. I just... didn't read what I was agreeing to."
+                },
+                {
+                    title: "Ad Profile Deep Dive",
+                    time: "3:42 PM",
+                    icon: AlertCircle,
+                    color: "#16a34a",
+                    findings: [
+                        "Interests: 'Wellness, productivity, artificial intelligence'",
+                        "Shopping behavior: 'Impulse buyer, evening shopper'",
+                        "Life stage: 'Young professional, health-conscious'",
+                        "Predicted to respond to: 'FOMO-based messaging'"
+                    ],
+                    reaction: "The accuracy is what gets you. They know I shop at 11pm when I can't sleep. They know I'm susceptible to scarcity marketing. They've categorized my anxiety into a targeting demographic. And the worst part? I've bought things because of this. The algorithm worked."
+                },
+                {
+                    title: "Browser History Analysis",
+                    time: "5:08 PM",
+                    icon: Clock,
+                    color: "#2563eb",
+                    findings: [
+                        "3,247 Google searches in the past month",
+                        "Search patterns reveal sleep schedule changes",
+                        "Health symptoms searched at 2am (saved)",
+                        "That thing I was embarrassed to ask anyone about"
+                    ],
+                    reaction: "Search history doesn't just show what you looked for. It shows when you were worried. When you couldn't sleep. When you were too embarrassed to ask a friend. Every question you had at 3am when the anxiety hit. It's an emotional timeline disguised as data points."
+                }
+            ];
+
+            return (
+                <div className="min-h-screen bg-zinc-950 text-zinc-100 font-mono relative overflow-hidden">
+                    {/* Progress Bar */}
+                    <div className="fixed top-0 left-0 w-full h-1 bg-zinc-900 z-50">
+                        <div 
+                            className="h-full bg-gradient-to-r from-red-500 via-orange-500 via-yellow-500 via-green-500 to-blue-500 transition-all duration-300"
+                            style={{ width: `${scrollProgress * 100}%` }}
+                        />
+                    </div>
+
+                    {/* Header */}
+                    <header className="sticky top-0 bg-zinc-950/80 backdrop-blur-xl border-b border-zinc-800 z-40 px-6 py-4">
+                        <div className="max-w-4xl mx-auto flex justify-between items-center">
+                            <div className={`transition-all duration-1000 ${isLoaded ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-8'}`}>
+                                <h1 className="text-sm font-bold tracking-wider uppercase text-zinc-400">
+                                    Privacy Audit
+                                </h1>
+                                <p className="text-xs text-zinc-600 mt-1">January 28, 2025</p>
+                            </div>
+                            <div className={`transition-all duration-1000 delay-200 ${isLoaded ? 'opacity-100 translate-x-0' : 'opacity-0 translate-x-8'}`}>
+                                <div className="text-right">
+                                    <p className="text-xs text-zinc-500">Subject</p>
+                                    <p className="text-sm text-zinc-300">Personal Investigation</p>
+                                </div>
+                            </div>
+                        </div>
+                    </header>
+
+                    {/* Hero Section */}
+                    <section className="relative min-h-screen flex items-center justify-center px-6 py-20">
+                        <div className="absolute inset-0 overflow-hidden">
+                            <div className="absolute inset-0 opacity-20">
+                                {[...Array(50)].map((_, i) => (
+                                    <div
+                                        key={i}
+                                        className="absolute text-xs text-zinc-700"
+                                        style={{
+                                            top: `${Math.random() * 100}%`,
+                                            left: `${Math.random() * 100}%`,
+                                            animation: `float ${10 + Math.random() * 20}s linear infinite`,
+                                            animationDelay: `${Math.random() * 5}s`
+                                        }}
+                                    >
+                                        {['location', 'timestamp', 'cookie', 'fingerprint', 'tracking', 'profile'][Math.floor(Math.random() * 6)]}
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+
+                        <div className="relative z-10 max-w-3xl mx-auto text-center">
+                            <div className={`transition-all duration-1500 ${isLoaded ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-12'}`}>
+                                <h2 className="text-6xl md:text-8xl font-bold mb-8 leading-none">
+                                    <span className="bg-clip-text text-transparent bg-gradient-to-r from-red-500 via-orange-500 to-yellow-500">
+                                        I Googled
+                                    </span>
+                                    <br />
+                                    <span className="text-zinc-100">Myself</span>
+                                </h2>
+                                <p className="text-xl md:text-2xl text-zinc-400 mb-12 leading-relaxed">
+                                    They told us privacy was dead.
+                                    <br />
+                                    I wanted to see the body.
+                                </p>
+                            </div>
+                            
+                            <div className={`transition-all duration-1500 delay-300 ${isLoaded ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-12'}`}>
+                                <div className="inline-block animate-bounce">
+                                    <ChevronDown />
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    {/* Timeline */}
+                    <div className="relative">
+                        <div className="absolute left-1/2 transform -translate-x-1/2 w-px bg-gradient-to-b from-red-500 via-orange-500 via-yellow-500 via-green-500 to-blue-500 h-full opacity-30" />
+
+                        {discoveries.map((discovery, index) => (
+                            <section
+                                key={index}
+                                className="discovery-section relative min-h-screen flex items-center px-6 py-20"
+                            >
+                                <div className={`max-w-6xl mx-auto w-full grid md:grid-cols-2 gap-12 items-center transition-all duration-1000 ${
+                                    activeSection === index ? 'opacity-100 translate-y-0' : 'opacity-40 translate-y-8'
+                                }`}>
+                                    <div className={`${index % 2 === 0 ? 'md:order-1' : 'md:order-2'}`}>
+                                        <div className="relative">
+                                            <div className="inline-flex items-center gap-2 bg-zinc-900 border border-zinc-800 rounded-full px-4 py-2 mb-6">
+                                                <div style={{ color: discovery.color, width: '16px', height: '16px' }}>
+                                                    <Clock />
+                                                </div>
+                                                <span className="text-sm text-zinc-400">{discovery.time}</span>
+                                            </div>
+
+                                            <h3 className="text-4xl md:text-5xl font-bold mb-6 flex items-center gap-4">
+                                                <div style={{ color: discovery.color, width: '40px', height: '40px' }}>
+                                                    <discovery.icon />
+                                                </div>
+                                                {discovery.title}
+                                            </h3>
+
+                                            <div className="bg-zinc-900/50 border border-zinc-800 rounded-lg p-6 mb-6 backdrop-blur-sm">
+                                                <p className="text-xs uppercase tracking-wider text-zinc-500 mb-4">Found</p>
+                                                <ul className="space-y-3">
+                                                    {discovery.findings.map((finding, i) => (
+                                                        <li 
+                                                            key={i}
+                                                            className="flex items-start gap-3 text-zinc-300"
+                                                            style={{
+                                                                animation: `fadeInUp 0.5s ease-out ${i * 0.1}s both`
+                                                            }}
+                                                        >
+                                                            <span className="text-zinc-600 mt-1">→</span>
+                                                            <span>{finding}</span>
+                                                        </li>
+                                                    ))}
+                                                </ul>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div className={`${index % 2 === 0 ? 'md:order-2' : 'md:order-1'}`}>
+                                        <div className="bg-zinc-900 border border-zinc-800 rounded-lg p-8 relative overflow-hidden">
+                                            <div className="absolute top-0 right-0 w-32 h-32 opacity-10" style={{
+                                                background: `radial-gradient(circle, ${discovery.color} 0%, transparent 70%)`
+                                            }} />
+                                            
+                                            <p className="text-xs uppercase tracking-wider mb-4" style={{ color: discovery.color }}>
+                                                Reaction
+                                            </p>
+                                            <p className="text-lg leading-relaxed text-zinc-300 italic">
+                                                "{discovery.reaction}"
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </section>
+                        ))}
+                    </div>
+
+                    {/* Conclusion */}
+                    <section className="relative min-h-screen flex items-center justify-center px-6 py-20">
+                        <div className="max-w-3xl mx-auto text-center">
+                            <div className="mb-12">
+                                <div className="inline-block px-6 py-3 bg-gradient-to-r from-red-500/10 via-orange-500/10 to-yellow-500/10 border border-red-500/20 rounded-full mb-8">
+                                    <p className="text-sm font-bold uppercase tracking-wider text-red-400">The Realization</p>
+                                </div>
+                                
+                                <h3 className="text-4xl md:text-6xl font-bold mb-8 leading-tight">
+                                    Privacy isn't about
+                                    <br />
+                                    having something
+                                    <br />
+                                    <span className="text-zinc-500">to hide</span>
+                                </h3>
+                                
+                                <p className="text-xl md:text-2xl text-zinc-400 leading-relaxed mb-12">
+                                    It's about having something that's <span className="text-zinc-200 italic">yours</span>.
+                                    <br />
+                                    <br />
+                                    Every data point I found wasn't just information.
+                                    <br />
+                                    It was a moment. A feeling. A vulnerability.
+                                    <br />
+                                    <br />
+                                    And someone else owns it now.
+                                </p>
+                            </div>
+
+                            <div className="bg-zinc-900 border border-zinc-800 rounded-lg p-8 mb-12">
+                                <p className="text-sm text-zinc-500 mb-4">What I learned</p>
+                                <p className="text-lg text-zinc-300 leading-relaxed">
+                                    The scariest part wasn't what I found. It was realizing how <span className="text-red-400 font-bold">normal</span> this has become. We've accepted surveillance as the price of convenience. We've commodified our privacy so gradually that we didn't notice when we stopped owning ourselves.
+                                </p>
+                            </div>
+
+                            <div className="space-y-4">
+                                <p className="text-sm text-zinc-500 uppercase tracking-wider">
+                                    This is why we need Arcium
+                                </p>
+                                <p className="text-zinc-400">
+                                    Not because I have secrets.
+                                    <br />
+                                    Because I deserve to exist without being a product.
+                                </p>
+                            </div>
+
+                            <div className="mt-16 pt-8 border-t border-zinc-800">
+                                <p className="text-xs text-zinc-600">
+                                    Built for the @Arcium RTG Challenge
+                                    <br />
+                                    All findings are real. All reactions are honest.
+                                </p>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<PrivacyAuditJournal />);
+    </script>
+</body>
+</html>
